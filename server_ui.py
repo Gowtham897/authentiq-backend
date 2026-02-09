@@ -1,17 +1,14 @@
 import cv2
 import numpy as np
-from fastapi import FastAPI, File, UploadFile, HTTPException
+from fastapi import FastAPI, File, UploadFile
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
-from PIL import Image, ImageDraw
-import io
 import base64
 import uvicorn
 import os
-import shutil
 import glob
 
-app = FastAPI(title="Silica PUF Verifier", description="Unlimited Gallery Mode")
+app = FastAPI(title="Silica PUF Verifier", description="UI Integrated Mode")
 
 # --- CONFIGURATION ---
 REF_STORAGE_DIR = "puf_reference_library"
@@ -19,8 +16,6 @@ os.makedirs(REF_STORAGE_DIR, exist_ok=True)
 
 # --- TUNING ---
 MIN_INLIERS_FOR_MATCH = 50 
-UNCERTAIN_THRESHOLD = 20
-BLUR_THRESHOLD = 40.0 
 
 # --- CORE IMAGE PROCESSING ---
 
@@ -33,8 +28,7 @@ def align_images_homography(reference_img, sample_img, max_features=5000):
 
     matcher = cv2.DescriptorMatcher_create(cv2.DESCRIPTOR_MATCHER_BRUTEFORCE_HAMMING)
     matches = matcher.match(desc1, desc2, None)
-    matches = list(matches)
-    matches.sort(key=lambda x: x.distance, reverse=False)
+    matches = sorted(matches, key=lambda x: x.distance)
 
     pool_size = max(100, int(len(matches) * 0.30))
     match_pool = matches[:pool_size]
